@@ -191,6 +191,89 @@ function getExcludeBounceQuery(filters: Record<string, any>) {
     `;
 }
 
+function getExcludeSuspiciousTrafficQuery(filters: Record<string, any>) {
+  if (
+    process.env.EXCLUDE === 'false' ||
+    process.env.EXCLUDE_SUSPICIOUS_TRAFFIC === 'false' ||
+    !filters.websiteId
+  ) {
+    return '';
+  }
+
+  const dateQuery =
+    filters.startDate && filters.endDate
+      ? `and e.created_at between {{startDate}} and {{endDate}}`
+      : '';
+
+  const pathDateQuery =
+    filters.startDate && filters.endDate
+      ? `and created_at between {{startDate}} and {{endDate}}`
+      : '';
+
+  return `and website_event.visit_id not in (
+    with visit_events as (
+      select
+        e.visit_id,
+        max(session.country) as country,
+        max(session.browser) as browser,
+        max(session.os) as os,
+        max(session.device) as device,
+        count(*) filter (where e.event_type = 1) as pageviews,
+        count(distinct e.url_path) filter (where e.event_type = 1) as distinct_paths,
+        min(e.url_path) filter (where e.event_type = 1) as only_path,
+        min(e.created_at) as first_at,
+        extract(epoch from max(e.created_at) - min(e.created_at)) as duration_s,
+        coalesce(max(path_counts.pageviews), 0) as max_path_views
+      from website_event e
+      inner join session
+        on session.session_id = e.session_id
+          and session.website_id = e.website_id
+      left join (
+        select visit_id, url_path, count(*) as pageviews
+        from website_event
+        where website_id = {{websiteId::uuid}}
+          and event_type = 1
+          ${pathDateQuery}
+        group by visit_id, url_path
+      ) path_counts
+        on path_counts.visit_id = e.visit_id
+          and path_counts.url_path = e.url_path
+      where e.website_id = {{websiteId::uuid}}
+        ${dateQuery}
+      group by e.visit_id
+    ),
+    recurring_homepage_probes as (
+      select country, browser, os, device
+      from visit_events
+      where pageviews <= 2
+        and distinct_paths = 1
+        and only_path = '/'
+      group by country, browser, os, device
+      having count(*) >= 20
+        and count(distinct date(first_at)) >= 14
+    )
+    select visit_id
+    from visit_events
+    where pageviews >= 25
+      and duration_s <= 900
+      and (
+        distinct_paths >= 20
+        or max_path_views >= 20
+      )
+    union
+    select visit_events.visit_id
+    from visit_events
+    inner join recurring_homepage_probes
+      on coalesce(recurring_homepage_probes.country, '') = coalesce(visit_events.country, '')
+        and coalesce(recurring_homepage_probes.browser, '') = coalesce(visit_events.browser, '')
+        and coalesce(recurring_homepage_probes.os, '') = coalesce(visit_events.os, '')
+        and coalesce(recurring_homepage_probes.device, '') = coalesce(visit_events.device, '')
+    where visit_events.pageviews <= 2
+      and visit_events.distinct_paths = 1
+      and visit_events.only_path = '/'
+  )`;
+}
+
 function getDateQuery(filters: Record<string, any>) {
   const { startDate, endDate } = filters;
 
@@ -245,7 +328,9 @@ function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
         ? `inner join session on website_event.session_id = session.session_id and website_event.website_id = session.website_id`
         : '',
     dateQuery: getDateQuery(filters),
-    filterQuery: getFilterQuery(filters, options),
+    filterQuery: [getFilterQuery(filters, options), getExcludeSuspiciousTrafficQuery(filters)]
+      .filter(Boolean)
+      .join('\n'),
     queryParams: getQueryParams(filters),
     cohortQuery: getCohortQuery(cohortFilters),
     excludeBounceQuery: getExcludeBounceQuery(filters),
