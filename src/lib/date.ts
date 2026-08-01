@@ -360,19 +360,22 @@ export function generateTimeSeries(
   let current = start(minDate);
   const end = start(maxDate);
 
-  const timeseries: string[] = [];
+  const timeseries: { key: string; timestamp: number }[] = [];
 
   while (isBefore(current, end) || isEqual(current, end)) {
-    timeseries.push(formatDate(current, fmt, locale));
+    timeseries.push({
+      key: formatDate(current, fmt, locale),
+      timestamp: current.getTime(),
+    });
     current = add(current, 1);
   }
 
   const lookup = new Map(data.map(({ x, y, d }) => [formatDate(x, fmt, locale), { x, y, d }]));
 
-  return timeseries.map(t => {
-    const { x, y, d } = lookup.get(t) || {};
+  return timeseries.map(({ key, timestamp }) => {
+    const { x, y, d } = lookup.get(key) || {};
 
-    return { x: t, d: d ?? x, y: y ?? null };
+    return { x: timestamp, d: d ?? x, y: y ?? null };
   });
 }
 

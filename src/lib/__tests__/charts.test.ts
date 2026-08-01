@@ -1,4 +1,5 @@
 import { renderNumberLabels } from '../charts';
+import { generateTimeSeries } from '../date';
 
 // test for renderNumberLabels
 
@@ -35,5 +36,18 @@ describe('renderNumberLabels', () => {
     ['-5000', '-5000'],
   ])('handles edge cases correctly (%s → %s)', (input, expected) => {
     expect(renderNumberLabels(input)).toBe(expected);
+  });
+});
+
+describe('generateTimeSeries', () => {
+  test('returns numeric timestamps for timezone-local chart values', () => {
+    const start = new Date(2026, 7, 1, 8);
+    const end = new Date(2026, 7, 1, 9);
+    const data = [{ x: '2026-08-01 08:00:00', y: 1 }];
+
+    expect(generateTimeSeries(data, start, end, 'hour', 'en-US')).toEqual([
+      { x: start.getTime(), d: data[0].x, y: 1 },
+      { x: end.getTime(), d: undefined, y: null },
+    ]);
   });
 });
