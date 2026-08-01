@@ -5,7 +5,7 @@ import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { useLocale } from '@/components/hooks';
 import { renderNumberLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
-import { formatDate } from '@/lib/date';
+import { DATE_FORMATS, formatDate } from '@/lib/date';
 import { formatLongCurrency, formatLongNumber } from '@/lib/format';
 
 const MemoChart = memo(Chart);
@@ -65,8 +65,8 @@ function BarChartComponent({
         x: {
           type: XAxisType,
           stacked: true,
-          min: minDate?.getTime(),
-          max: maxDate?.getTime(),
+          min: formatDate(minDate, DATE_FORMATS[unit], locale),
+          max: formatDate(maxDate, DATE_FORMATS[unit], locale),
           offset: true,
           time: {
             unit,
