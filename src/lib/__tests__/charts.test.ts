@@ -45,9 +45,9 @@ describe('generateTimeSeries', () => {
     const end = new Date(2026, 7, 1, 9);
     const data = [{ x: '2026-08-01 08:00:00', y: 1 }];
 
-    expect(generateTimeSeries(data, start, end, 'hour', 'en-US', 'Asia/Singapore')).toEqual([
-      { x: Date.UTC(2026, 7, 1, 0), d: data[0].x, y: 1 },
-      { x: Date.UTC(2026, 7, 1, 1), d: undefined, y: null },
+    expect(generateTimeSeries(data, start, end, 'hour', 'en-US')).toEqual([
+      { x: start.getTime(), d: data[0].x, y: 1 },
+      { x: end.getTime(), d: undefined, y: null },
     ]);
   });
 });

@@ -1,7 +1,7 @@
 import { useTheme } from '@umami/react-zen';
 import { useCallback, useMemo } from 'react';
 import { BarChart, type BarChartProps } from '@/components/charts/BarChart';
-import { useLocale, useMessages, useTimezone } from '@/components/hooks';
+import { useLocale, useMessages } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
 import { getThemeColors } from '@/lib/colors';
 import { generateTimeSeries } from '@/lib/date';
@@ -20,7 +20,6 @@ export interface PageviewsChartProps extends BarChartProps {
 
 export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: PageviewsChartProps) {
   const { t, labels } = useMessages();
-  const { timezone, toUtc } = useTimezone();
   const { theme } = useTheme();
   const { locale, dateLocale } = useLocale();
   const { colors } = useMemo(() => getThemeColors(theme), [theme]);
@@ -34,7 +33,7 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
         {
           type: 'bar',
           label: t(labels.visitors),
-          data: generateTimeSeries(data.sessions, minDate, maxDate, unit, dateLocale, timezone),
+          data: generateTimeSeries(data.sessions, minDate, maxDate, unit, dateLocale),
           borderWidth: 1,
           barPercentage: 0.9,
           categoryPercentage: 0.9,
@@ -44,7 +43,7 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
         {
           type: 'bar',
           label: t(labels.views),
-          data: generateTimeSeries(data.pageviews, minDate, maxDate, unit, dateLocale, timezone),
+          data: generateTimeSeries(data.pageviews, minDate, maxDate, unit, dateLocale),
           barPercentage: 0.9,
           categoryPercentage: 0.9,
           borderWidth: 1,
@@ -62,7 +61,6 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
                   maxDate,
                   unit,
                   dateLocale,
-                  timezone,
                 ),
                 borderWidth: 2,
                 backgroundColor: '#8601B0',
@@ -72,14 +70,7 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
               {
                 type: 'line',
                 label: `${t(labels.visitors)} (${t(labels.previous)})`,
-                data: generateTimeSeries(
-                  data.compare.sessions,
-                  minDate,
-                  maxDate,
-                  unit,
-                  dateLocale,
-                  timezone,
-                ),
+                data: generateTimeSeries(data.compare.sessions, minDate, maxDate, unit, dateLocale),
                 borderWidth: 2,
                 backgroundColor: '#f15bb5',
                 borderColor: '#f15bb5',
@@ -89,7 +80,7 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
           : []),
       ],
     };
-  }, [data, locale, minDate, maxDate, unit, dateLocale, timezone]);
+  }, [data, locale]);
 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 
@@ -98,8 +89,8 @@ export function PageviewsChart({ data, unit, minDate, maxDate, ...props }: Pagev
       {...props}
       chartData={chartData}
       unit={unit}
-      minDate={minDate ? toUtc(minDate) : minDate}
-      maxDate={maxDate ? toUtc(maxDate) : maxDate}
+      minDate={minDate}
+      maxDate={maxDate}
       renderXLabel={renderXLabel}
       height="400px"
     />

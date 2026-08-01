@@ -38,7 +38,7 @@ import {
   subWeeks,
   subYears,
 } from 'date-fns';
-import { utcToZonedTime, zonedTimeToUtc } from 'date-fns-tz';
+import { utcToZonedTime } from 'date-fns-tz';
 import { getDateLocale } from '@/lib/lang';
 import type { DateRange } from '@/lib/types';
 
@@ -352,7 +352,6 @@ export function generateTimeSeries(
   maxDate: Date,
   unit: string,
   locale: string,
-  timezone?: string,
 ) {
   const add = DATE_FUNCTIONS[unit].add;
   const start = DATE_FUNCTIONS[unit].start;
@@ -366,7 +365,7 @@ export function generateTimeSeries(
   while (isBefore(current, end) || isEqual(current, end)) {
     timeseries.push({
       key: formatDate(current, fmt, locale),
-      timestamp: timezone ? zonedTimeToUtc(current, timezone).getTime() : current.getTime(),
+      timestamp: current.getTime(),
     });
     current = add(current, 1);
   }
